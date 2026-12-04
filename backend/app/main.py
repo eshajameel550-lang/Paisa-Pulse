@@ -1,13 +1,19 @@
-from typing import List, Optional
+from pathlib import Path
+from typing import List
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.logic import ALLOWED_CATEGORIES, analyze_budget, create_expense
 
+BASE_DIR = Path(__file__).resolve().parents[2]
+FRONTEND_DIR = BASE_DIR / "frontend"
+
 app = FastAPI(title="PaisaPulse API", version="1.0.0")
 
-# Allow frontend (local or Vercel) to call this API
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -56,3 +62,18 @@ def analyze_endpoint(payload: BudgetRequest):
         }
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+if FRONTEND_DIR.exists():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIR / "assets"), name="assets")
+
+    @app.get("/")
+    def serve_home():
+        return FileResponse(FRONTEND_DIR / "index.html")
+
+    @app.get("/{file_path:path}")
+    def serve_frontend_files(file_path: str):
+        target = (FRONTEND_DIR / file_path).resolve()
+        if target.is_file() and str(target).startswith(str(FRONTEND_DIR.resolve())):
+            return FileResponse(target)
+        return FileResponse(FRONTEND_DIR / "index.html")

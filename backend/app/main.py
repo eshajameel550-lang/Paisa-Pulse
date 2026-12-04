@@ -63,15 +63,23 @@ def analyze_endpoint(payload: BudgetRequest):
 
 
 def _find_frontend_dir() -> Path:
-    candidates = [
-        Path(__file__).resolve().parents[2] / "frontend",
-        Path.cwd() / "frontend",
-        Path("/var/task/frontend"),
+    search_roots = [
+        Path(__file__).resolve().parent,
+        Path(__file__).resolve().parents[1] if len(Path(__file__).resolve().parents) > 1 else Path("."),
+        Path(__file__).resolve().parents[2] if len(Path(__file__).resolve().parents) > 2 else Path("."),
+        Path.cwd(),
+        Path("/var/task"),
     ]
-    for folder in candidates:
-        if (folder / "index.html").exists():
-            return folder
-    return candidates[0]
+    for root in search_roots:
+        if (root / "frontend" / "index.html").exists():
+            return (root / "frontend").resolve()
+        if (root / "index.html").exists():
+            return root.resolve()
+        if root.exists():
+            for match in root.rglob("index.html"):
+                if "node_modules" not in match.parts and ".venv" not in match.parts:
+                    return match.parent.resolve()
+    return (Path(__file__).resolve().parent / "frontend").resolve()
 
 
 RESOLVED_FRONTEND = _find_frontend_dir()

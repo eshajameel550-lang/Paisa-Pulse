@@ -9,11 +9,9 @@ from pydantic import BaseModel, Field
 
 from app.logic import ALLOWED_CATEGORIES, analyze_budget, create_expense
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-FRONTEND_DIR = BASE_DIR / "frontend"
-
 app = FastAPI(title="PaisaPulse API", version="1.0.0")
 
+# Allow frontend (local or Vercel) to call this API
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -64,16 +62,38 @@ def analyze_endpoint(payload: BudgetRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-if FRONTEND_DIR.exists():
-    app.mount("/assets", StaticFiles(directory=FRONTEND_DIR / "assets"), name="assets")
+def _find_frontend_dir() -> Path:
+    candidates = [
+        Path(__file__).resolve().parents[2] / "frontend",
+        Path.cwd() / "frontend",
+        Path("/var/task/frontend"),
+    ]
+    for folder in candidates:
+        if (folder / "index.html").exists():
+            return folder
+    return candidates[0]
 
-    @app.get("/")
-    def serve_home():
-        return FileResponse(FRONTEND_DIR / "index.html")
 
-    @app.get("/{file_path:path}")
-    def serve_frontend_files(file_path: str):
-        target = (FRONTEND_DIR / file_path).resolve()
-        if target.is_file() and str(target).startswith(str(FRONTEND_DIR.resolve())):
-            return FileResponse(target)
-        return FileResponse(FRONTEND_DIR / "index.html")
+RESOLVED_FRONTEND = _find_frontend_dir()
+
+if (RESOLVED_FRONTEND / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=RESOLVED_FRONTEND / "assets"), name="assets")
+
+
+@app.get("/")
+def serve_home():
+    index_file = RESOLVED_FRONTEND / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
+    return {"error": "index.html not found", "checked": str(RESOLVED_FRONTEND)}
+
+
+@app.get("/{file_path:path}")
+def serve_frontend_files(file_path: str):
+    target = (RESOLVED_FRONTEND / file_path).resolve()
+    if target.is_file() and str(target).startswith(str(RESOLVED_FRONTEND.resolve())):
+        return FileResponse(target)
+    index_file = RESOLVED_FRONTEND / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
+    raise HTTPException(status_code=404, detail="Not Found")

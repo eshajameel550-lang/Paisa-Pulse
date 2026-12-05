@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaisaPulse</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon.png?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/favicon.png?v=4" />
+  <link rel="shortcut icon" type="image/png" href="./assets/favicon.png?v=4" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-decor decor-blue" aria-hidden="true"></div>
+  <div class="bg-decor decor-sky" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Header: Bada Logo + Tagline bilkul qareeb -->
+    <header class="topbar anim-enter">
+      <div class="brand-wrap">
+        <div class="brand-stack">
+          <img
+            src="./assets/logo.png?v=4"
+            alt="PaisaPulse"
+            class="brand-logo-img"
+            onload="this.style.display='block'"
+            onerror="this.style.display='none'"
+          />
+          <p class="brand-sub">Smart Expense &amp; Budget Splitter</p>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <span id="modeIndicator" class="pill pill-info">Live Engine Ready</span>
+        <span id="statusBadge" class="status-pill status-ok">On Track</span>
+      </div>
+    </header>
+
+    <!-- Budget Meter -->
+    <section class="card meter-card anim-enter delay-1">
+      <div class="meter-top">
+        <div>
+          <span class="mini-label">MONTHLY BUDGET UTILIZATION</span>
+          <h2 class="card-title">Spending Progress</h2>
+        </div>
+        <div class="meter-stat">
+          <strong id="meterPercentText">0.0%</strong>
+          <span>used</span>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div id="budgetProgressBar" class="progress-fill" style="width: 0%;"></div>
+      </div>
+    </section>
+
+    <!-- Budget & Add Expense -->
+    <section class="two-col anim-enter delay-2">
+      <!-- Monthly Budget -->
+      <div class="card">
+        <div class="card-head">
+          <span class="dot dot-blue"></span>
+          <h2 class="card-title">Monthly Budget</h2>
+        </div>
+        <p class="card-desc">Set your monthly budget cap to track remaining balance and alerts.</p>
+
+        <div class="field">
+          <label for="monthlyBudget">Total Budget (PKR / USD)</label>
+          <input type="number" id="monthlyBudget" min="0" step="0.01" value="5000" />
+        </div>
+
+        <button id="recalculateBtn" type="button" class="btn btn-soft">
+          Update Budget Analysis
+        </button>
+      </div>
+
+      <!-- Add Expense -->
+      <div class="card">
+        <div class="card-head">
+          <span class="dot dot-sky"></span>
+          <h2 class="card-title">Add Expense &amp; Split</h2>
+        </div>
+        <p class="card-desc">Add an expense and choose how many people are splitting it.</p>
+
+        <form id="expenseForm" novalidate>
+          <div class="field">
+            <label for="expenseTitle">Expense Title</label>
+            <input type="text" id="expenseTitle" placeholder="e.g., Team Lunch" required />
+          </div>
+
+          <div class="three-col">
+            <div class="field">
+              <label for="expenseAmount">Amount</label>
+              <input type="number" id="expenseAmount" min="0.01" step="0.01" placeholder="1200" required />
+            </div>
+
+            <div class="field">
+              <label for="expenseCategory">Category</label>
+              <select id="expenseCategory">
+                <option value="Food">Food</option>
+                <option value="Travel">Travel</option>
+                <option value="Bills">Bills</option>
+                <option value="Study">Study</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="splitWith">Split With</label>
+              <input type="number" id="splitWith" min="1" step="1" value="1" required />
+            </div>
+          </div>
+
+          <p id="formFeedback" class="feedback-text" role="status" aria-live="polite"></p>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">+ Add Expense</button>
+            <button type="button" id="clearAllBtn" class="btn btn-ghost">Clear All</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Summary KPI Cards -->
+    <section class="kpi-grid anim-enter delay-2">
+      <div class="kpi-card kpi-blue">
+        <span class="kpi-label">Total Spent</span>
+        <strong id="totalSpent" class="kpi-num">0.00</strong>
+        <span class="kpi-note">Total expenses logged</span>
+      </div>
+
+      <div class="kpi-card kpi-emerald">
+        <span class="kpi-label">Remaining Budget</span>
+        <strong id="remainingBudget" class="kpi-num">5000.00</strong>
+        <span class="kpi-note">Available balance</span>
+      </div>
+
+      <div class="kpi-card kpi-sky">
+        <span class="kpi-label">Budget Used</span>
+        <strong id="spentPercentage" class="kpi-num">0.0%</strong>
+        <span class="kpi-note">Utilization percentage</span>
+      </div>
+
+      <div class="kpi-card kpi-indigo">
+        <span class="kpi-label">Total Items</span>
+        <strong id="totalItems" class="kpi-num">0</strong>
+        <span class="kpi-note">Expense entries</span>
+      </div>
+    </section>
+
+    <!-- Unique Categories -->
+    <section class="card anim-enter delay-3">
+      <div class="card-head">
+        <span class="dot dot-emerald"></span>
+        <h2 class="card-title">Unique Categories Used</h2>
+      </div>
+      <div id="uniqueCategories" class="chip-list">
+        <span class="muted">No categories yet</span>
+      </div>
+    </section>
+
+    <!-- Expenses Table -->
+    <section class="card anim-enter delay-3">
+      <div class="card-head">
+        <span class="dot dot-blue"></span>
+        <h2 class="card-title">Expenses &amp; Split Breakdown</h2>
+      </div>
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Amount</th>
+              <th>Split</th>
+              <th>Per Person</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="expensesTableBody">
+            <tr>
+              <td colspan="6" class="empty-row">No expenses added yet. Add an item above to start.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

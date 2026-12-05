@@ -18,22 +18,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-def _find_public_dir() -> Path:
-    candidates = [
-        Path(__file__).resolve().parents[2] / "public",
-        Path(__file__).resolve().parents[1] / "public",
-        Path.cwd() / "public",
-        Path("/var/task/public"),
-        Path("/var/task"),
-    ]
-    for path in candidates:
-        if (path / "index.html").exists():
-            return path.resolve()
-    return (Path(__file__).resolve().parents[2] / "public").resolve()
-
-
-PUBLIC_DIR = _find_public_dir()
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 class ExpenseInput(BaseModel):
@@ -50,11 +35,11 @@ class BudgetRequest(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 def serve_home():
-    index_file = PUBLIC_DIR / "index.html"
+    index_file = STATIC_DIR / "index.html"
     if index_file.exists():
         return HTMLResponse(content=index_file.read_text(encoding="utf-8"))
     return HTMLResponse(
-        content="<h1>PaisaPulse</h1><p>public/index.html not found</p>",
+        content="<h1>PaisaPulse</h1><p>backend/app/static/index.html not found</p>",
         status_code=404,
     )
 
@@ -89,8 +74,8 @@ def analyze_endpoint(payload: BudgetRequest):
 
 
 @app.get("/{file_path:path}")
-def serve_public_files(file_path: str):
-    target = (PUBLIC_DIR / file_path).resolve()
-    if target.is_file() and str(target).startswith(str(PUBLIC_DIR)):
+def serve_static_files(file_path: str):
+    target = (STATIC_DIR / file_path).resolve()
+    if target.is_file() and str(target).startswith(str(STATIC_DIR.resolve())):
         return FileResponse(target)
     raise HTTPException(status_code=404, detail="Not Found")

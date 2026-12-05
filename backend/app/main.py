@@ -1,17 +1,13 @@
-from pathlib import Path
 from typing import List
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.logic import ALLOWED_CATEGORIES, analyze_budget, create_expense
 
 app = FastAPI(title="PaisaPulse API", version="1.0.0")
 
-# Allow frontend (local or Vercel) to call this API
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -31,6 +27,11 @@ class ExpenseInput(BaseModel):
 class BudgetRequest(BaseModel):
     monthly_budget: float = Field(..., ge=0)
     expenses: List[ExpenseInput] = Field(default_factory=list)
+
+
+@app.get("/")
+def api_root():
+    return {"status": "ok", "service": "PaisaPulse API"}
 
 
 @app.get("/health")
@@ -60,48 +61,3 @@ def analyze_endpoint(payload: BudgetRequest):
         }
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-
-def _find_frontend_dir() -> Path:
-    search_roots = [
-        Path(__file__).resolve().parent,
-        Path(__file__).resolve().parents[1] if len(Path(__file__).resolve().parents) > 1 else Path("."),
-        Path(__file__).resolve().parents[2] if len(Path(__file__).resolve().parents) > 2 else Path("."),
-        Path.cwd(),
-        Path("/var/task"),
-    ]
-    for root in search_roots:
-        if (root / "frontend" / "index.html").exists():
-            return (root / "frontend").resolve()
-        if (root / "index.html").exists():
-            return root.resolve()
-        if root.exists():
-            for match in root.rglob("index.html"):
-                if "node_modules" not in match.parts and ".venv" not in match.parts:
-                    return match.parent.resolve()
-    return (Path(__file__).resolve().parent / "frontend").resolve()
-
-
-RESOLVED_FRONTEND = _find_frontend_dir()
-
-if (RESOLVED_FRONTEND / "assets").exists():
-    app.mount("/assets", StaticFiles(directory=RESOLVED_FRONTEND / "assets"), name="assets")
-
-
-@app.get("/")
-def serve_home():
-    index_file = RESOLVED_FRONTEND / "index.html"
-    if index_file.exists():
-        return FileResponse(index_file)
-    return {"error": "index.html not found", "checked": str(RESOLVED_FRONTEND)}
-
-
-@app.get("/{file_path:path}")
-def serve_frontend_files(file_path: str):
-    target = (RESOLVED_FRONTEND / file_path).resolve()
-    if target.is_file() and str(target).startswith(str(RESOLVED_FRONTEND.resolve())):
-        return FileResponse(target)
-    index_file = RESOLVED_FRONTEND / "index.html"
-    if index_file.exists():
-        return FileResponse(index_file)
-    raise HTTPException(status_code=404, detail="Not Found")
